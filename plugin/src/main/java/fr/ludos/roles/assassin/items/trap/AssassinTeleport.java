@@ -176,7 +176,6 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 				if (trident == null || ! trident.isValid()) {
 					iterator.remove();
 					hideDistanceBar(playerId);
-					Bukkit.broadcastMessage(beacon.tridentId + "");
 					continue;
 				}
 
@@ -192,6 +191,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 				BossBar bar = distanceBars.computeIfAbsent(playerId, k ->
 					BossBar.bossBar(Component.empty(), 1f, BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_10)
 				);
+				role.getBuilder().getLudos().playerPackets.setGlowForPlayer(trident, player, true);
 				updateDistanceBar(bar, player, beaconLocation, enemiesNear);
 
 				player.showBossBar(bar);
