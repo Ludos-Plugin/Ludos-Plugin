@@ -86,6 +86,9 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		 * A thrown Marker trident.
 		 * While it flies, {@code location} and {@code support} are null. Once planted, {@code location} is the spot
 		 * the Assassin comes back to, and {@code support} the block the trident is stuck in.
+		 * @param tridentId The ID of the trident
+		 * @param location Location of the beacon trident
+		 * @param support The block location of a block into which the trident was planted
 		 */
 		private record Beacon(UUID tridentId, Location location, Location support) {
 			boolean isPlanted() {
@@ -276,6 +279,8 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 
 		/**
 		 * @return The distance between the Player and the center of the beacon, rounded to the block
+		 * @param player The Player from which to measure the distance to the beacon
+		 * @param beaconLocation The Beacon location from which to measure the distance to the Player
 		 */
 		private static long distanceTo(Player player, Location beaconLocation) {
 			return Math.round(player.getLocation().distance(beaconLocation.clone().add(0.5, 0.5, 0.5)));
