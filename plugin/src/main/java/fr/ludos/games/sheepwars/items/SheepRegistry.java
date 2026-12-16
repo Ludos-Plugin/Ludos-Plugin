@@ -10,7 +10,9 @@ import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
 
+import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -20,16 +22,26 @@ import org.bukkit.inventory.ItemStack;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 
+import fr.ludos.games.sheepwars.SheepwarsGame;
+
 /**
  * Registry that manages all sheep types and dispatches player interactions
  * to the appropriate sheep instance.
  */
 public class SheepRegistry implements Listener {
 
+	private final SheepwarsGame game;
 	private final Map<Material, AbstractSheep> sheepByMaterial = new HashMap<>();
 	private final HashSet<Action> validActions = new HashSet<>(
 		Arrays.asList(Action.RIGHT_CLICK_AIR, Action.LEFT_CLICK_AIR, Action.PHYSICAL)
 	);
+
+	/**
+	 * @param game The game this registry belongs to: only its players can launch sheep
+	 */
+	public SheepRegistry(SheepwarsGame game) {
+		this.game = game;
+	}
 
 	/**
 	 * Registers a sheep type in the registry.
@@ -58,8 +70,15 @@ public class SheepRegistry implements Listener {
 		Player player = event.getPlayer();
 		if (player == null) return;
 
+		// Only the players of this game, in its world (other games run on the same server)
+		if (! game.group().isPlayer(player)) return;
+		World world = game.worldManager().getWorld();
+		if (world == null || ! world.equals(player.getWorld())) return;
+
 		ItemStack item = event.getItem();
 		if (item == null) return;
+		// Game wool only; in creative mode, plain wool from the creative inventory works too (for testing)
+		if (! AbstractSheep.isSheepItem(item) && player.getGameMode() != GameMode.CREATIVE) return;
 
 		// Check if it's a registered wool item
 		AbstractSheep sheep = sheepByMaterial.get(item.getType());
@@ -107,7 +126,7 @@ public class SheepRegistry implements Listener {
 			case RED_WOOL -> new BigExplosionSheep(name, description, material);
 			case GRAY_WOOL -> new AnvilsSheep(name, description, material);
 			case BLUE_WOOL -> new WaterSheep(name, description, material);
-			case GREEN_WOOL -> new GrassSheep(name, description, material);
+			case GREEN_WOOL -> new HaySheep(name, description, material);
 			case BLACK_WOOL -> new BlindSheep(name, description, material);
 			case MAGENTA_WOOL -> new PoisonSheep(name, description, material);
 			case PURPLE_WOOL -> new TeleportSheep(name, description, material);

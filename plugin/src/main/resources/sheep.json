@@ -60,8 +60,8 @@
         "material": "PURPLE_WOOL"
     },
     {
-        "name": "Grass Sheep",
-        "description": "Throw this sheep to create a grass patch!",
+        "name": "Hay Sheep",
+        "description": "Throw this sheep to turn a whole ship into hay, which burns!",
         "material": "GREEN_WOOL"
     },
     {

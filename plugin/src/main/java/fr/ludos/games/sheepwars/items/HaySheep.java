@@ -15,11 +15,14 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Grass Sheep - Transforms connected structure blocks to dirt using flood fill algorithm.
+ * Hay Sheep - Transforms connected structure blocks to hay using flood fill algorithm.
+ * The hay burns when it touches lava or fire (see {@link HayFire}), even though fire does not spread in the game.
  */
-public class GrassSheep extends AbstractSheep {
+public class HaySheep extends AbstractSheep {
 
-	public GrassSheep(String name, String description, Material material) {
+	private final HayFire hayFire = new HayFire();
+
+	public HaySheep(String name, String description, Material material) {
 		super(name, description, material);
 	}
 
@@ -28,11 +31,11 @@ public class GrassSheep extends AbstractSheep {
 		org.bukkit.entity.Sheep sheep = spawnAndLaunchSheep(launcher, event, item, DyeColor.GREEN);
 
 		startSheepTimer(sheep, () -> {
-			transformStructureToDirt(sheep.getLocation());
+			transformStructureToHay(sheep.getLocation());
 		}, launcher);
 	}
 
-	private void transformStructureToDirt(Location center) {
+	private void transformStructureToHay(Location center) {
 		HashSet<Block> visited = new HashSet<>();
 		java.util.LinkedList<Block> toVisit = new java.util.LinkedList<>();
 
@@ -61,7 +64,8 @@ public class GrassSheep extends AbstractSheep {
 			if (current.getLocation().distance(center) > 100) continue;
 
 			visited.add(current);
-			current.setType(Material.DIRT);
+			current.setType(Material.HAY_BLOCK);
+			hayFire.track(current);
 			blocksTransformed++;
 
 			for (BlockFace face : faces) {
@@ -72,6 +76,6 @@ public class GrassSheep extends AbstractSheep {
 			}
 		}
 
-		center.getWorld().playSound(center, Sound.BLOCK_GRAVEL_BREAK, 1.0f, 0.5f);
+		center.getWorld().playSound(center, Sound.BLOCK_GRASS_PLACE, 1.0f, 0.5f);
 	}
 }

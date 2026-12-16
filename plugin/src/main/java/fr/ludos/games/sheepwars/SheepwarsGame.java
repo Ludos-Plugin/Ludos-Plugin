@@ -5,8 +5,10 @@ import java.io.FileReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -23,6 +25,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -39,6 +42,7 @@ import fr.ludos.core.area.WorldBorderArea;
 import fr.ludos.core.command.ludos.config.group.GroupConfigMap;
 import fr.ludos.core.game.Game;
 import fr.ludos.core.game.GameConfigs;
+import fr.ludos.core.game.GameEvents;
 import fr.ludos.core.game.GameManager;
 import fr.ludos.core.generator.VoidGenerator;
 import fr.ludos.core.group.Group;
@@ -47,11 +51,14 @@ import fr.ludos.core.lobby.Lobby.ClearMode;
 import fr.ludos.core.persistence.config.ConfigNodeCollection;
 import fr.ludos.core.persistence.config.ConfigNodeMap;
 import fr.ludos.core.persistence.config.valueEntry.GroupPlayersConfigEntry;
+import fr.ludos.core.persistence.config.valueEntry.IntegerConfigEntry;
 import fr.ludos.core.structure.NBTFileStructure;
 import fr.ludos.core.structure.Structure;
 import fr.ludos.core.world.WorldManager;
 import fr.ludos.games.sheepwars.items.AbstractSheep;
+import fr.ludos.games.sheepwars.items.SheepEntityListener;
 import fr.ludos.games.sheepwars.items.SheepRegistry;
+import fr.ludos.games.sheepwars.roles.SheepwarsRoles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -67,6 +74,7 @@ public class SheepwarsGame extends Game {
 	private static final int SHIP_SPACING = 10;
 
 	private final SheepRegistry sheepRegistry;
+	private final SheepEntityListener sheepEntityListener;
 	private final List<NBTFileStructure.Builder> shipStructures;
 
 	private List<AbstractSheep> sheepList = null;
@@ -106,7 +114,8 @@ public class SheepwarsGame extends Game {
 		super(builder, group, scoreboard);
 		this.builder = builder;
 
-		this.sheepRegistry = new SheepRegistry();
+		this.sheepRegistry = new SheepRegistry(this);
+		this.sheepEntityListener = new SheepEntityListener(this);
 		this.shipStructures = List.of(
 			new NBTFileStructure.Builder(ludos(), "red_ship.nbt").offsetEntrance(new Vector(0.5, -24, 14.5)),
 			new NBTFileStructure.Builder(ludos(), "blue_ship.nbt").offsetEntrance(new Vector(-2.5, -23, 0.5))
@@ -114,7 +123,9 @@ public class SheepwarsGame extends Game {
 		this.worldManager = WorldManager.within(this)
 			.of(builder.createWorldCreator())
 			.config(w -> {
-				w.setDifficulty(Difficulty.PEACEFUL);
+				// Not PEACEFUL: it instantly removes the monsters spawned by the Monsters sheep.
+				// Natural mob spawning stays off thanks to DO_MOB_SPAWNING below.
+				w.setDifficulty(Difficulty.EASY);
 				w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
 				w.setGameRule(GameRule.DO_FIRE_TICK, false);
 				w.setGameRule(GameRule.DO_INSOMNIA, false);
@@ -198,7 +209,9 @@ public class SheepwarsGame extends Game {
 		sheepList = SheepRegistry.loadFromJson(sheepJsonArray);
 
 		// Register all sheep in the registry
+		final int launchStrength = builder.launchStrength.getGameConfig(group(), builder);
 		for (AbstractSheep sheep : sheepList) {
+			sheep.setLaunchStrength(launchStrength);
 			sheepRegistry.register(sheep);
 		}
 
@@ -213,7 +226,10 @@ public class SheepwarsGame extends Game {
 		// Register the sheep registry (handles interaction events)
 		Bukkit.getPluginManager().registerEvents(sheepRegistry, this.builder().getLudos());
 
-		// Register all sheep instances for shared event handlers (damage, death, movement)
+		// Shared sheep handlers (drops, damage): registered once, not once per sheep type
+		Bukkit.getPluginManager().registerEvents(sheepEntityListener, this.builder().getLudos());
+
+		// Register all sheep instances for their own event handlers (e.g. Nausea movement)
 		for (AbstractSheep sheep : sheepList) {
 			Bukkit.getPluginManager().registerEvents(sheep, this.builder().getLudos());
 		}
@@ -237,8 +253,9 @@ public class SheepwarsGame extends Game {
 
 		// Unregister both sheep registry and shared event handlers
 		HandlerList.unregisterAll(sheepRegistry);
-		if (!sheepList.isEmpty()) {
-			HandlerList.unregisterAll(sheepList.get(0));
+		HandlerList.unregisterAll(sheepEntityListener);
+		for (AbstractSheep sheep : sheepList) {
+			HandlerList.unregisterAll(sheep);
 		}
 
 		group().sendMessage(
@@ -280,6 +297,25 @@ public class SheepwarsGame extends Game {
 	// 	inventory.setLeggings(null);
 	// 	inventory.setBoots(null);
 	// }
+
+	@Override
+	public LinkedHashMap<String, GameEvents> digestRoleEvents(String roleId, LinkedHashMap<String, GameEvents> events) {
+		return SheepwarsRoles.digest(this, roleId, events);
+	}
+
+	/**
+	 * No hunger in Sheepwars: the food bar stays full (which also keeps natural regeneration).
+	 * @param event The food level change event
+	 */
+	@EventHandler(ignoreCancelled = true)
+	public void onFoodLevelChange(FoodLevelChangeEvent event) {
+		if (! (event.getEntity() instanceof Player player)) return;
+		if (! group().isPlayer(player)) return;
+		if (worldManager.getWorld() == null || ! worldManager.getWorld().equals(player.getWorld())) return;
+
+		event.setCancelled(true);
+		player.setFoodLevel(20);
+	}
 
 	@EventHandler
 	public void onPlayerJoin(PlayerJoinEvent event) {
@@ -351,10 +387,24 @@ public class SheepwarsGame extends Game {
 		public final GroupPlayersConfigEntry team1Players = GameConfigs.createConfigForTeam(getManager().getLudos().groupManager(), 1);
 		public final GroupPlayersConfigEntry team2Players = GameConfigs.createConfigForTeam(getManager().getLudos().groupManager(), 2);
 
+		/** How hard sheep are thrown (sheep with their own strength, like All Aboard, ignore it). */
+		public final IntegerConfigEntry launchStrength = new IntegerConfigEntry(
+			Component.text("Sheep launch strength"),
+			"sheep_launch_strength",
+			AbstractSheep.DEFAULT_LAUNCH_STRENGTH, Set.of(3, 4, 5, 6, 7),
+			true
+		) {
+			@Override
+			public AbstractItemBuilder<?> createItem(Player player) {
+				return new ItemBuilder(Material.WHITE_WOOL);
+			}
+		};
+
 		public final ConfigNodeMap configMap = getConfigMap(List.of(
 			getLudos().playersConfig,
 			team1Players,
 			team2Players,
+			launchStrength,
 			WorldBorderArea.CONFIG
 		));
 

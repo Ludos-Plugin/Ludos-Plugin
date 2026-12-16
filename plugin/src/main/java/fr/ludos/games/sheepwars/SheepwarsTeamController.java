@@ -7,6 +7,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 
 import org.apache.commons.lang3.tuple.Triple;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
@@ -22,6 +23,8 @@ import fr.ludos.core.Utility;
 import fr.ludos.core.area.Area;
 import fr.ludos.core.game.teamController.GameTeamController;
 import fr.ludos.core.game.teamController.TeamControllerUtility;
+import fr.ludos.core.item.SpecialItem;
+import fr.ludos.core.structure.Structure;
 import fr.ludos.core.world.WorldManager;
 import fr.ludos.games.raid.RaidGame;
 import net.kyori.adventure.text.Component;
@@ -69,7 +72,32 @@ public final class SheepwarsTeamController extends GameTeamController {
 			spectatorTeam.setAllowFriendlyFire(false);
 		}
 
-		Triple<Set<Player>, Set<Player>, Set<Player>> finalPlayers = TeamControllerUtility.splitPlayersInTwoTeams(game().group(), redPlayers, bluePlayers);
+		Triple<Set<Player>, Set<Player>, Set<Player>> finalPlayers;
+		try {
+			finalPlayers = TeamControllerUtility.splitPlayersInTwoTeams(game().group(), redPlayers, bluePlayers);
+		} catch (IllegalStateException e) {
+			// A single player: solo mode, to test the game alone (on the red ship, against an empty blue ship).
+			Set<Player> online = game().group().getOnlinePlayers();
+			if (online.size() == 1) {
+				game().group().sendMessage(
+					Component.text("Solo mode: you play alone on the red ship (for testing).") // TODO: Translate
+						.color(NamedTextColor.YELLOW)
+				);
+				for (Player soloPlayer : online) {
+					joinActivePlayer(soloPlayer, redTeam);
+				}
+				return;
+			}
+
+			// Not enough players for two teams: stop cleanly instead of leaving players in the void.
+			game().group().sendMessage(
+				Component.text("Sheepwars needs at least 2 players (one per team) to start. Game cancelled.") // TODO: Translate
+					.color(NamedTextColor.RED)
+			);
+			// Stop on the next tick, once the game has finished starting.
+			Bukkit.getScheduler().runTask(plugin(), () -> game().stop());
+			return;
+		}
 
 		for (Player redPlayer : finalPlayers.getLeft()) {
 			joinActivePlayer(redPlayer, redTeam);
@@ -92,6 +120,17 @@ public final class SheepwarsTeamController extends GameTeamController {
 	@Override
 	public Collection<Team> getTeams() {
 		return List.of(redTeam, blueTeam, spectatorTeam);
+	}
+
+	/**
+	 * Gets the ship of a player's team.
+	 * @param player The player
+	 * @return The ship of the player's team, or null if the player is not in a playing team
+	 */
+	public @Nullable Structure getShipOf(OfflinePlayer player) {
+		if (redTeam != null && redTeam.hasPlayer(player)) return sheepwars.redShip();
+		if (blueTeam != null && blueTeam.hasPlayer(player)) return sheepwars.blueShip();
+		return null;
 	}
 
 	private Location getTeamLocation(Team team) {
@@ -167,6 +206,9 @@ public final class SheepwarsTeamController extends GameTeamController {
 
 		Utility.resetPlayer(onlinePlayer);
 		onlinePlayer.addPotionEffect(new PotionEffect(PotionEffectType.SATURATION, 20 * 3, 0, true, false, false));
+
+		// Give back the Role items wiped by resetPlayer (players joining mid-game).
+		SpecialItem.Events.refreshPlayerInventory(game(), onlinePlayer);
 
 		if (destination == blueTeam) {
 			placeBluePlayer(onlinePlayer);

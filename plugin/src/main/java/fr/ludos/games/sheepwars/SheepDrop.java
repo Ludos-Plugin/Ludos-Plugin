@@ -52,7 +52,7 @@ public class SheepDrop {
 
 		// Legendary (5% total)
 		DROP_RATES.put(Material.PURPLE_WOOL, 2.25);         // Teleport Sheep
-		DROP_RATES.put(Material.GREEN_WOOL, 2.25);          // Grass Sheep
+		DROP_RATES.put(Material.GREEN_WOOL, 2.25);          // Hay Sheep
 		DROP_RATES.put(Material.BROWN_WOOL, 0.5);           // Nuke Sheep
 	}
 
