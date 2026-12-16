@@ -22,12 +22,15 @@ import fr.ludos.core.game.teamController.GameTeamController;
 import fr.ludos.core.item.SpecialItem;
 import net.kyori.adventure.text.format.NamedTextColor;
 
+/**
+ * 
+ * LastLightGame.
+ */
 public class LastLightTeamController extends GameTeamController {
-    private final Set<OfflinePlayer> selectedPlayers;
+	private final Set<OfflinePlayer> selectedPlayers;
 
 	private Team playersTeam;
 	private Team spectatorsTeam;
-
 
 	public LastLightTeamController(LastLightGame game, @Nullable Set<OfflinePlayer> selectedPlayers) {
 		super(game);
@@ -93,14 +96,16 @@ public class LastLightTeamController extends GameTeamController {
 	}
 
 	private void moveToTeam(OfflinePlayer player, Team team) {
-		if (player == null || team == null) return;
+		if (player == null || team == null)
+			return;
 
 		playersTeam.removePlayer(player);
 		spectatorsTeam.removePlayer(player);
 		team.addPlayer(player);
 
 		Player onlinePlayer = player.getPlayer();
-		if (onlinePlayer == null) return;
+		if (onlinePlayer == null)
+			return;
 
 		onlinePlayer.setScoreboard(game().scoreboard());
 	}
@@ -115,13 +120,16 @@ public class LastLightTeamController extends GameTeamController {
 
 	@Override
 	protected void joinPlayer(OfflinePlayer player) {
-		if (player == null) return;
-		if (getPlayers().contains(player)) return;
+		if (player == null)
+			return;
+		if (getPlayers().contains(player))
+			return;
 
 		moveToTeam(player, playersTeam);
 
 		Player onlinePlayer = player.getPlayer();
-		if (onlinePlayer == null) return;
+		if (onlinePlayer == null)
+			return;
 
 		joinAnyPlayer(onlinePlayer);
 		onlinePlayer.setGameMode(GameMode.SURVIVAL);
@@ -132,13 +140,16 @@ public class LastLightTeamController extends GameTeamController {
 	}
 
 	public void joinSpectator(OfflinePlayer player) {
-		if (player == null) return;
-		if (getPlayers().contains(player)) return;
+		if (player == null)
+			return;
+		if (getPlayers().contains(player))
+			return;
 
 		moveToTeam(player, spectatorsTeam);
 
 		Player onlinePlayer = player.getPlayer();
-		if (onlinePlayer == null) return;
+		if (onlinePlayer == null)
+			return;
 
 		joinAnyPlayer(onlinePlayer);
 		onlinePlayer.setGameMode(GameMode.SPECTATOR);
@@ -161,10 +172,12 @@ public class LastLightTeamController extends GameTeamController {
 
 	@Override
 	public void placePlayer(OfflinePlayer player) {
-		if (player == null) return;
+		if (player == null)
+			return;
 
 		Player onlinePlayer = player.getPlayer();
-		if (onlinePlayer == null) return;
+		if (onlinePlayer == null)
+			return;
 
 		if (playersTeam.hasPlayer(onlinePlayer)) {
 			placeActivePlayer(onlinePlayer);
@@ -178,15 +191,16 @@ public class LastLightTeamController extends GameTeamController {
 
 		player.teleport(teammateLocation);
 	}
+
 	private void placeSpectator(Player player) {
 		player.teleport(Utility.snapToHighestY(getLocationAroundTeammate(player, playersTeam), true));
 	}
 
-
 	@EventHandler
 	public void onPlayerDeath(PlayerDeathEvent event) {
 		Player player = event.getEntity();
-		if (!getPlayers().contains(player)) return;
+		if (!getPlayers().contains(player))
+			return;
 
 		Utility.onDeathSpectate(event, plugin());
 	}

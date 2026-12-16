@@ -3,13 +3,11 @@ package fr.ludos.games.lastlight;
 import java.util.List;
 import java.util.UUID;
 
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World.Environment;
 import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
 import fr.ludos.core.Ludos;
@@ -29,63 +27,70 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import xyz.xenondevs.invui.item.builder.AbstractItemBuilder;
 import xyz.xenondevs.invui.item.builder.ItemBuilder;
 
+/**
+ * LastLightGame.
+ */
 public class LastLightGame extends Game {
-    public static final String ID = "lastlight";
+	public static final String ID = "lastlight";
 
-    private final Builder builder;
+	private final Builder builder;
+
 	public final Builder builder() {
 		return this.builder;
 	}
 
 	private final WorldManager worldManager;
+
 	@Override
 	public WorldManager worldManager() {
 		return worldManager;
 	}
 
 	private final LastLightTeamController teamController;
+
 	@Override
 	public LastLightTeamController teamController() {
 		return teamController;
 	}
 
-    protected LastLightGame(Builder builder, Group group) {
-        super(builder, group, null);
-        this.builder = builder;
+	private final LastLightGeneratorController generatorController;
 
+	public LastLightGeneratorController generatorController() {
+		return generatorController;
+	}
 
-        this.worldManager = WorldManager.within(this)
-            .of(builder.createWorldCreator())
-            .withLobby(
-                Lobby.within(this)
-                    .clear(ClearMode.ALL)
-                    .waitFor(new PlayerList.GroupWaitPlayers(group))
-                    .then(this::start)
-            )
-            .inArea(
-                WorldBorderArea.within(WorldBorderArea.CONFIG.getGameConfig(group, builder), plugin())
-            )
-			.config(world -> {
-				Location loc = new Location(world, 0, 80, 0);
-				Block block = loc.getBlock();
-				block.setType(Material.BLAST_FURNACE);
-			})
-            .build();
+	protected LastLightGame(Builder builder, Group group) {
+		super(builder, group, null);
+		this.builder = builder;
 
-        this.teamController = new LastLightTeamController(
-            this,
-            builder().getLudos().playersConfig.getGameConfig(group, builder)
-        );
-    }
+		// À créer AVANT le worldManager : le lambda .config(...) l'utilise
+		this.generatorController = new LastLightGeneratorController(this);
 
+		this.worldManager = WorldManager.within(this)
+				.of(builder.createWorldCreator())
+				.withLobby(
+						Lobby.within(this)
+								.clear(ClearMode.ALL)
+								.waitFor(new PlayerList.GroupWaitPlayers(group))
+								.then(this::start))
+				.inArea(
+						WorldBorderArea.within(WorldBorderArea.CONFIG.getGameConfig(group, builder), plugin()))
+				.config(world -> generatorController.spawnGenerator(world))
+				.build();
 
-    public static class Builder extends Game.Builder {
+		this.teamController = new LastLightTeamController(
+				this,
+				builder().getLudos().playersConfig.getGameConfig(group, builder));
+	}
+
+	/**
+	 * LastLightGame.Builder.
+	 */
+	public static class Builder extends Game.Builder {
 
 		public final ConfigNodeMap configMap = getConfigMap(List.of(
-			getLudos().playersConfig,
-			WorldBorderArea.CONFIG
-		));
-
+				getLudos().playersConfig,
+				WorldBorderArea.CONFIG));
 
 		public Builder(GameManager manager) {
 			super(manager);
@@ -104,21 +109,21 @@ public class LastLightGame extends Game {
 		@Override
 		public TextComponent displayName() {
 			return Component.text("lastlight")
-				.color(NamedTextColor.GOLD);
+					.color(NamedTextColor.GOLD);
 		}
+
 		@Override
 		public TextComponent getDescription() {
 			return Component.text("Fight against hordes of Enemies with your friends.\n\n" +
-				"Every few waves, you will have to defeat an especially ferocious enemy..."
-			);
+					"Every few waves, you will have to defeat an especially ferocious enemy...");
 		}
 
 		public WorldCreator createWorldCreator() {
 			String worldName = "lastlight_" + UUID.randomUUID();
 			WorldCreator wc = new WorldCreator(worldName, new NamespacedKey(Ludos.NAMESPACE, worldName))
-				.environment(Environment.NORMAL)
-				.type(WorldType.FLAT)
-				.generateStructures(true);
+					.environment(Environment.NORMAL)
+					.type(WorldType.FLAT)
+					.generateStructures(true);
 			return wc;
 		}
 
