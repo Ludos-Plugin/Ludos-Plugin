@@ -128,6 +128,11 @@ public class RampartRole extends Role {
 		}
 
 		@Override
+		public String getIcon() {
+			return "🛡"; // Shield
+		}
+
+		@Override
 		public TextComponent getDescription() {
 			return Component.text("Guard against threats of all kinds, as the Rampart.\n" +
 				"With his shield in hand, the Rampart protects himself and his allies against any and all attacks."
