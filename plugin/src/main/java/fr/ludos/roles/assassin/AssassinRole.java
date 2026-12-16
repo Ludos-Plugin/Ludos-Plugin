@@ -158,6 +158,11 @@ public class AssassinRole extends Role {
 		}
 
 		@Override
+		public String getIcon() {
+			return "🗡"; // Dagger
+		}
+
+		@Override
 		public TextComponent getDescription() {
 			return Component.text("Hidden and concealed, the Assassin prowls, stalking for its next Target.\n" +
 				"He uses trickery and traps to weaken his enemies."
