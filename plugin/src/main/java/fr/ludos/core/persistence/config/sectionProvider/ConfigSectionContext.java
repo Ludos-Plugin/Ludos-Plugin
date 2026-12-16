@@ -12,7 +12,7 @@ import fr.ludos.core.security.AccessAuthorization;
  */
 public class ConfigSectionContext implements ConfigSectionProvider {
 	private final ConfigSectionProvider provider;
-	private final String path;
+	public final String path;
 
 	private ConfigSectionContext(@Nullable ConfigSectionProvider provider, String path) {
 		this.provider = provider;

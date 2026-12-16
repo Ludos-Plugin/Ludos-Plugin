@@ -99,6 +99,8 @@ public abstract class ConfigProviderItem extends EventItem<ConfigProviderItem> {
 				window.addOutsideClickHandler(outsideClickHandler);
 			}
 		}
+
+		notifyActionHandlers();
 		window.open();
 	}
 

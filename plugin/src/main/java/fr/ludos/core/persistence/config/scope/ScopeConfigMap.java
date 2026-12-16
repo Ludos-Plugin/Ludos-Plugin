@@ -135,8 +135,6 @@ public class ScopeConfigMap extends ConfigSectionCollection {
 		Set<String> options = options(player);
 		if (options.isEmpty()) return null;
 
-		WindowUtility.WindowSettings state = new WindowSettings(true);
-
 		List<Triple<String, ConfigSectionProvider, ConfigNode>> nodes = options.stream()
 			.map(key -> {
 				ConfigSectionProvider provider = getProvider(key, player);
@@ -155,6 +153,8 @@ public class ScopeConfigMap extends ConfigSectionCollection {
 
 			return node.window(player, context.setConfigProvider(item.getMiddle()));
 		}
+
+		WindowUtility.WindowSettings state = new WindowSettings(true);
 
 		List<Item> items = nodes.stream()
 			.map(item -> new ConfigProviderItem(context, item.getMiddle(), item.getRight()) {
