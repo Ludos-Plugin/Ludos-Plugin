@@ -44,6 +44,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 
 /**
  * An Assassin's teleport beacon: throw the trident, it plants itself where it lands, then use it to return there.
@@ -67,10 +68,10 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		int maxDistance = events.getMaxDistance();
 
 		return List.of(
-			Component.text("Throw it to place a marker"),
-			Component.text("Right click to come back to it !"),
-			Component.text("Max distance : " + (maxDistance > 0 ? maxDistance + " blocks" : "unlimited")),
-			Component.text("Cooldown : " + events.getCooldownSeconds() + " secondes")
+			Component.text("Throw it to place a marker").decoration(TextDecoration.ITALIC, false),
+			Component.text("Right click to come back to it !").decoration(TextDecoration.ITALIC, false),
+			Component.text("Max distance : " + (maxDistance > 0 ? maxDistance + " blocks" : "unlimited")).decoration(TextDecoration.ITALIC, false),
+			Component.text("Cooldown : " + events.getCooldownSeconds() + " secondes").decoration(TextDecoration.ITALIC, false)
 		);
 	}
 
@@ -153,7 +154,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 				UUID playerId = entry.getKey();
 				Beacon beacon = entry.getValue();
 
-				if (!beacon.isPlanted()) {
+				if (! beacon.isPlanted()) {
 					// Un trident perdu en vol (tombé dans le vide…) libère le Marker pour un nouveau lancer
 					Entity trident = Bukkit.getEntity(beacon.tridentId());
 					if (trident == null || !trident.isValid()) {
