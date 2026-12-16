@@ -51,7 +51,7 @@ import net.kyori.adventure.text.format.TextDecoration;
  * An Assassin's teleport beacon: throw the trident, it plants itself where it lands, then use it to return there.
  */
 public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
-	public static final String ID = "marker_teleportation";
+	public static final String ID = "teleport_anchor";
 	private static final Material MATERIAL = Material.TRIDENT;
 
 	AssassinTeleport(SpecialItem.ItemData info, Events events) {
@@ -60,7 +60,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 
 	@Override
 	public TextComponent displayName() {
-		return Component.text("Marker Teleportation");
+		return Component.text("Teleport Anchor");
 	}
 
 	@Override
@@ -69,8 +69,8 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		int maxDistance = events.getMaxDistance();
 
 		return List.of(
-			Component.text("Throw it to place a marker").decoration(TextDecoration.ITALIC, false),
-			Component.text("Right click to come back to it !").decoration(TextDecoration.ITALIC, false),
+			Component.text("Throw it to place down a marker").decoration(TextDecoration.ITALIC, false),
+			Component.text("Right click to return to it !").decoration(TextDecoration.ITALIC, false),
 			Component.text("Max distance : " + (maxDistance > 0 ? maxDistance + " blocks" : "unlimited")).decoration(TextDecoration.ITALIC, false),
 			Component.text("Cooldown : " + events.getCooldownSeconds() + " secondes").decoration(TextDecoration.ITALIC, false)
 		);
