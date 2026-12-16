@@ -155,6 +155,11 @@ public class HarvesterRole extends Role {
 		}
 
 		@Override
+		public String getIcon() {
+			return "⛏"; // Pickaxe, as the vanilla font has no hoe
+		}
+
+		@Override
 		public TextComponent getDescription() {
 			return Component.text("The Harvester seeks the riches of the earth,\n" +
 				"using various tools to scrape his way through obstacles and escape his enemies."

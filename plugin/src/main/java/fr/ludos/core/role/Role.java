@@ -177,6 +177,13 @@ public abstract class Role extends GameProcessBase {
 			return EnumSet.noneOf(RoleFlag.class);
 		}
 
+		/**
+		 * The symbol displayed before the name of players in the tab list.
+		 * It must exist in the vanilla Minecraft font.
+		 * @return The symbol, without any spacing
+		 */
+		public abstract String getIcon();
+
 		public abstract TextComponent getDescription();
 
 		public TextComponent[] buildPages() {

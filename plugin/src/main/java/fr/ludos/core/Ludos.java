@@ -43,6 +43,7 @@ import fr.ludos.core.persistence.config.scope.ScopeConfigMap;
 import fr.ludos.core.persistence.config.valueEntry.GroupPlayersConfigEntry;
 import fr.ludos.core.role.Role;
 import fr.ludos.core.role.RoleManager;
+import fr.ludos.core.role.RoleTabList;
 import fr.ludos.core.security.AdminAuthz;
 import fr.ludos.games.arena.ArenaGame;
 import fr.ludos.games.manhunt.ManhuntGame;
@@ -82,6 +83,7 @@ public class Ludos extends JavaPlugin implements Listener {
 	private final GroupManager groupManager = new GroupManager(this);
 	private final GameManager gameManager = new GameManager(this);
 	private final RoleManager roleManager = new RoleManager(this);
+	private final RoleTabList roleTabList = new RoleTabList(this);
 
 	private final TextureManager textureManager = new TextureManager(this);
 	private final TextureListener textureListener = new TextureListener(this);
@@ -222,6 +224,9 @@ public class Ludos extends JavaPlugin implements Listener {
 		pluginManager.registerEvents(this, this);
 		pluginManager.registerEvents(groupManager, this);
 		pluginManager.registerEvents(textureListener, this);
+		pluginManager.registerEvents(roleTabList, this);
+
+		roleTabList.start();
 	}
 
 	@Override

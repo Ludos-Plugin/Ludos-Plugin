@@ -230,6 +230,11 @@ public class BerserkerRole extends Role {
 		}
 
 		@Override
+		public String getIcon() {
+			return "⚔"; // Swords
+		}
+
+		@Override
 		public TextComponent getDescription() {
 			return Component.text("Armed with his two Axes, the Berserker strives in the frenzy of Battle.\n" +
 				"The rage brewing within brings him strength."

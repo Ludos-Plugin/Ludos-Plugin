@@ -149,6 +149,11 @@ public class HuntsmanRole extends Role {
 		}
 
 		@Override
+		public String getIcon() {
+			return "🏹"; // Bow
+		}
+
+		@Override
 		public TextComponent getDescription() {
 			return Component.text("Most agile at range, the Huntsman's vision is keen.\n" +
 				"Able to Shoot down his targets, wielding a Bow and special Crossbow."
