@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import javax.annotation.Nullable;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -22,7 +24,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -88,12 +89,29 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		 * While it flies, {@code location} and {@code support} are null. Once planted, {@code location} is the spot
 		 * the Assassin comes back to, and {@code support} the block the trident is stuck in.
 		 * @param tridentId The ID of the trident
-		 * @param location Location of the beacon trident
-		 * @param support The block location of a block into which the trident was planted
+		 * @param tridentId The
 		 */
-		private record Beacon(UUID tridentId, Location location, Location support) {
-			boolean isPlanted() {
-				return location != null;
+		private record Beacon(UUID tridentId) {
+			public boolean isPlanted() {
+				Trident trident = trident();
+				if (trident == null) {
+					return false;
+				}
+				return trident.isInBlock();
+			}
+
+			@Nullable
+			public Location getSpawnLocation() {
+				Trident trident = trident();
+				if (trident == null) {
+					return null;
+				}
+				return trident.getLocation().toBlockLocation();
+			}
+
+			@Nullable
+			public Trident trident() {
+				return (Trident) Bukkit.getEntity(tridentId);
 			}
 		}
 
@@ -154,20 +172,20 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 				UUID playerId = entry.getKey();
 				Beacon beacon = entry.getValue();
 
-				if (! beacon.isPlanted()) {
-					// Un trident perdu en vol (tombé dans le vide…) libère le Marker pour un nouveau lancer
-					Entity trident = Bukkit.getEntity(beacon.tridentId());
-					if (trident == null || !trident.isValid()) {
-						iterator.remove();
-						hideDistanceBar(playerId);
-					}
+				Trident trident = beacon.trident();
+				if (trident == null || ! trident.isValid()) {
+					iterator.remove();
+					hideDistanceBar(playerId);
+					Bukkit.broadcastMessage(beacon.tridentId + "");
 					continue;
 				}
+
+				trident.setTicksLived(5);
 
 				Player player = Bukkit.getPlayer(playerId);
 				if (player == null) continue;
 
-				Location beaconLocation = beacon.location();
+				Location beaconLocation = trident.getLocation();
 				int enemiesNear = countEnemiesNear(player, beaconLocation);
 				alertIfEnemyArrived(player, enemiesNear > 0);
 
@@ -175,6 +193,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 					BossBar.bossBar(Component.empty(), 1f, BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_10)
 				);
 				updateDistanceBar(bar, player, beaconLocation, enemiesNear);
+
 				player.showBossBar(bar);
 			}
 		}
@@ -321,8 +340,10 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		}
 
 		private void teleportToBeacon(Player player, Beacon beacon) {
-			Location beaconLocation = beacon.location();
-			if (!isInRange(player, beaconLocation)) {
+			Location beaconLocation = beacon.getSpawnLocation();
+			if (beaconLocation == null) return;
+
+			if (! isInRange(player, beaconLocation)) {
 				player.sendActionBar(distanceMessage(player, beaconLocation));
 				return;
 			}
@@ -358,12 +379,9 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 				return;
 			}
 
-			// Un trident planté disparaît au bout d'une minute, sauf s'il a Loyalty et peut être ramassé.
-			// Il ne revient vers son lanceur qu'après avoir touché une entité, ce qui n'arrive pas (onMarkerHit),
-			// et personne ne peut le ramasser (onMarkerPickup)
-			trident.setLoyaltyLevel(1);
-			trident.setPickupStatus(AbstractArrow.PickupStatus.ALLOWED);
-			beacons.put(playerId, new Beacon(trident.getUniqueId(), null, null));
+			trident.setPersistent(true);
+			trident.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+			beacons.put(playerId, new Beacon(trident.getUniqueId()));
 
 			// Le lancer retire le trident de l'inventaire juste après cet event :
 			// on en redonne un au tick suivant, qui servira à se téléporter
@@ -387,9 +405,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 			BlockFace hitFace = event.getHitBlockFace();
 			if (hitBlock == null || hitFace == null || entry.getValue().isPlanted()) return;
 
-			// La balise est le bloc d'air contre la face touchée : c'est là que l'Assassin reviendra
-			Location location = hitBlock.getRelative(hitFace).getLocation();
-			entry.setValue(new Beacon(trident.getUniqueId(), location, hitBlock.getLocation()));
+			entry.setValue(new Beacon(trident.getUniqueId()));
 
 			Player player = Bukkit.getPlayer(entry.getKey());
 			if (player != null) {
@@ -401,18 +417,6 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		public void onMarkerPickup(PlayerPickupArrowEvent event) {
 			if (findBeacon(event.getArrow()) != null) {
 				event.setCancelled(true);
-			}
-		}
-
-		@EventHandler(ignoreCancelled = true)
-		public void onMarkerSupportBreak(BlockBreakEvent event) {
-			Location brokenLocation = event.getBlock().getLocation();
-			for (Beacon beacon : beacons.values()) {
-				// Casser le bloc dans lequel le trident est planté le ferait tomber
-				if (beacon.isPlanted() && beacon.support().equals(brokenLocation)) {
-					event.setCancelled(true);
-					return;
-				}
 			}
 		}
 
