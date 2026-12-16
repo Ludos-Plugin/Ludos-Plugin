@@ -23,7 +23,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 
 /**
- * Implementation of the Assassin Boots, for use by any Player with {@link AssassinRole}.
+ * Implementation of the Assassin Boots, for use by any Player with
+ * {@link AssassinRole}.
  */
 public class AssassinBoots extends SpecialItem<AssassinBoots> {
 	public static final String ID = "assassin_boots";
@@ -33,17 +34,16 @@ public class AssassinBoots extends SpecialItem<AssassinBoots> {
 	}
 
 	@Override
-	public TextComponent displayName(){
+	public TextComponent displayName() {
 		return Component.text("Bottes d'Assassin");
 	}
 
 	@Override
-	public List<Component> getLore(){
+	public List<Component> getLore() {
 		return new ArrayList<>(Arrays.asList(
-			Component.text("Vitesse augmentée"),
-			Component.text("Saut amélioré"),
-			Component.text("Résistance aux dégâts de chute (+2 blocs)")
-		));
+				Component.text("Vitesse augmentée"),
+				Component.text("Saut amélioré"),
+				Component.text("Résistance aux dégâts de chute (+2 blocs)")));
 	}
 
 	/**
@@ -52,7 +52,8 @@ public class AssassinBoots extends SpecialItem<AssassinBoots> {
 	public static class Events extends SpecialItem.Events<AssassinBoots> {
 		private static final int EFFECT_REFRESH_PERIOD = 20;
 		private static final int EFFECT_DURATION = 20 * 2;
-		// Jump Boost I protège déjà d'un bloc de chute en vanilla, ce qui fait +2 blocs au total
+		// Jump Boost I protège déjà d'un bloc de chute en vanilla, ce qui fait +2 blocs
+		// au total
 		private static final double FALL_DAMAGE_REDUCTION = 1.0;
 
 		private BukkitTask effectTask = null;
@@ -79,11 +80,15 @@ public class AssassinBoots extends SpecialItem<AssassinBoots> {
 				@Override
 				public void run() {
 					for (Player player : game.ludos().roleManager().getPlayersOfRole(AssassinRole.ID)) {
-						if (! isPlayerValid(player)) continue;
-						if (getItem(player.getInventory().getBoots()) == null) continue;
+						if (!isPlayerValid(player))
+							continue;
+						if (getItem(player.getInventory().getBoots()) == null)
+							continue;
 
-						player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, EFFECT_DURATION, 1, true, false));
-						player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, EFFECT_DURATION, 0, true, false));
+						player.addPotionEffect(
+								new PotionEffect(PotionEffectType.SPEED, EFFECT_DURATION, 1, true, false));
+						player.addPotionEffect(
+								new PotionEffect(PotionEffectType.JUMP, EFFECT_DURATION, 0, true, false));
 					}
 				}
 			}.runTaskTimer(game.plugin(), 0, EFFECT_REFRESH_PERIOD);
@@ -101,13 +106,17 @@ public class AssassinBoots extends SpecialItem<AssassinBoots> {
 
 		@EventHandler
 		public void onFallDamage(EntityDamageEvent event) {
-			if (! (event.getEntity() instanceof Player player)) return;
-			if (! isPlayerValid(player)) return;
+			if (!(event.getEntity() instanceof Player player))
+				return;
+			if (!isPlayerValid(player))
+				return;
 
-			if (event.getCause() != EntityDamageEvent.DamageCause.FALL) return;
+			if (event.getCause() != EntityDamageEvent.DamageCause.FALL)
+				return;
 
 			ItemStack bootsStack = player.getInventory().getBoots();
-			if (getItem(bootsStack) == null) return;
+			if (getItem(bootsStack) == null)
+				return;
 
 			double damage = event.getDamage() - FALL_DAMAGE_REDUCTION;
 			if (damage <= 0) {

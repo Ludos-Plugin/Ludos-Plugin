@@ -6,14 +6,12 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import fr.ludos.core.item.BranchItemInterface;
 import fr.ludos.core.item.SpecialItemInterface;
-import io.papermc.paper.entity.LookAnchor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -75,28 +73,6 @@ public enum AssassinSnareDeviceBranches implements AssassinSnare {
 							web.setType(Material.AIR, false);
 						}
 					}, slowDuration);
-				}
-			};
-		}
-	},
-
-
-	REBOUND	(
-		Component.text("Rebound")
-			.color(NamedTextColor.LIGHT_PURPLE)
-			.decorate(TextDecoration.ITALIC),
-		Component.text("Rebound Description"),
-		Material.ENDER_PEARL
-	) {
-		@Override
-		public AssassinTrap createTrap(JavaPlugin plugin, Player owner, Block block, BlockFace face) {
-			Block trapBlock = block.getRelative(face);
-
-			return new BlockTrap(owner, trapBlock.getLocation(), new Vector(7, 3, 7), trapBlock.getWorld(), Material.END_ROD) {
-				@Override
-				public void triggerBlockTrapEffect(LivingEntity target) {
-					this.getOwner().teleport(this.getLocation(), TeleportCause.ENDER_PEARL);
-					this.getOwner().lookAt(target, LookAnchor.EYES, LookAnchor.EYES);
 				}
 			};
 		}

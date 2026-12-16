@@ -35,7 +35,6 @@ import fr.ludos.core.persistence.config.valueEntry.IntegerConfigEntry;
 import fr.ludos.core.role.Role;
 import fr.ludos.roles.assassin.items.AssassinBoots;
 import fr.ludos.roles.assassin.items.AssassinDagger;
-import fr.ludos.roles.assassin.items.TeleportScroll;
 import fr.ludos.roles.assassin.items.trap.AssassinTeleport;
 import fr.ludos.roles.assassin.items.trap.AssassinSnareDevice;
 import net.kyori.adventure.bossbar.BossBar;
@@ -239,7 +238,6 @@ public class AssassinRole extends Role {
 		LinkedHashMap<String, GameEvents> map = new LinkedHashMap<>();
 		map.put(AssassinDagger.ID, new AssassinDagger.Events(game, this));
 		map.put(AssassinBoots.ID, new AssassinBoots.Events(game));
-		map.put(TeleportScroll.ID, new TeleportScroll.Events(game, this));
 		map.put(AssassinSnareDevice.ID, new AssassinSnareDevice.Events(game, this));
 		map.put(AssassinTeleport.ID, new AssassinTeleport.Events(game, this));
 		return map;
@@ -293,7 +291,9 @@ public class AssassinRole extends Role {
 		public final IntegerConfigEntry ambushDamage = entry("Invisible hit damage (%)", "ambush_damage", 250, Material.GLASS);
 		public final IntegerConfigEntry daggerDamage = entry("Dagger damage (%)", "dagger_damage", 150, Material.IRON_SWORD);
 		public final IntegerConfigEntry trapLimit = entry("Traps per type (0 = unlimited)", "trap_limit", 3, Material.TRIPWIRE_HOOK);
-		public final IntegerConfigEntry teleportCooldown = entry("Teleport Scroll cooldown (seconds)", "teleport_cooldown", 30, Material.PAPER);
+		public final IntegerConfigEntry teleportCooldown = entry("Teleport Marker cooldown (seconds)", "teleport_cooldown", 30, Material.TRIDENT);
+		public final IntegerConfigEntry markerMaxDistance = entry("Teleport Marker max distance (blocks, 0 = unlimited)", "marker_max_distance", 50, Material.TRIDENT);
+		public final IntegerConfigEntry markerDetectionRadius = entry("Teleport Marker enemy detection radius (blocks, 0 = off)", "marker_detection_radius", 10, Material.SPYGLASS);
 
 
 		public final ConfigNodeMap configMap = getConfigMap(List.of(
@@ -301,7 +301,9 @@ public class AssassinRole extends Role {
 			ambushDamage,
 			daggerDamage,
 			trapLimit,
-			teleportCooldown
+			teleportCooldown,
+			markerMaxDistance,
+			markerDetectionRadius
 		));
 
 		private static IntegerConfigEntry entry(String name, String key, int defaultValue, Material material) {
