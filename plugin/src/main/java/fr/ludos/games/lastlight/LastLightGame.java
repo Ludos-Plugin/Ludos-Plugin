@@ -1,4 +1,4 @@
-package fr.ludos.games.noname;
+package fr.ludos.games.lastlight;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,8 +29,8 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import xyz.xenondevs.invui.item.builder.AbstractItemBuilder;
 import xyz.xenondevs.invui.item.builder.ItemBuilder;
 
-public class NoNameGame extends Game {
-    public static final String ID = "noname";
+public class LastLightGame extends Game {
+    public static final String ID = "lastlight";
 
     private final Builder builder;
 	public final Builder builder() {
@@ -43,13 +43,13 @@ public class NoNameGame extends Game {
 		return worldManager;
 	}
 
-	private final NoNameTeamController teamController;
+	private final LastLightTeamController teamController;
 	@Override
-	public NoNameTeamController teamController() {
+	public LastLightTeamController teamController() {
 		return teamController;
 	}
 
-    protected NoNameGame(Builder builder, Group group) {
+    protected LastLightGame(Builder builder, Group group) {
         super(builder, group, null);
         this.builder = builder;
 
@@ -68,11 +68,11 @@ public class NoNameGame extends Game {
 			.config(world -> {
 				Location loc = new Location(world, 0, 80, 0);
 				Block block = loc.getBlock();
-				block.setType(Material.COMMAND_BLOCK);
+				block.setType(Material.BLAST_FURNACE);
 			})
             .build();
 
-        this.teamController = new NoNameTeamController(
+        this.teamController = new LastLightTeamController(
             this,
             builder().getLudos().playersConfig.getGameConfig(group, builder)
         );
@@ -103,7 +103,7 @@ public class NoNameGame extends Game {
 
 		@Override
 		public TextComponent displayName() {
-			return Component.text("noname")
+			return Component.text("lastlight")
 				.color(NamedTextColor.GOLD);
 		}
 		@Override
@@ -114,7 +114,7 @@ public class NoNameGame extends Game {
 		}
 
 		public WorldCreator createWorldCreator() {
-			String worldName = "noname_" + UUID.randomUUID();
+			String worldName = "lastlight_" + UUID.randomUUID();
 			WorldCreator wc = new WorldCreator(worldName, new NamespacedKey(Ludos.NAMESPACE, worldName))
 				.environment(Environment.NORMAL)
 				.type(WorldType.FLAT)
@@ -128,8 +128,8 @@ public class NoNameGame extends Game {
 		}
 
 		@Override
-		public NoNameGame build(Group group) {
-			return new NoNameGame(this, group);
+		public LastLightGame build(Group group) {
+			return new LastLightGame(this, group);
 		}
 	}
 }

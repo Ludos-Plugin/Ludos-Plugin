@@ -1,4 +1,4 @@
-package fr.ludos.games.noname;
+package fr.ludos.games.lastlight;
 
 import javax.annotation.Nullable;
 
@@ -17,12 +17,12 @@ import org.bukkit.inventory.ItemStack;
 import fr.ludos.core.game.Game;
 import fr.ludos.core.game.GameProcessBase;
 
-public class NoNameGeneratorController extends GameProcessBase {
-    private final NoNameGame game;
+public class LastLightGeneratorController extends GameProcessBase {
+    private final LastLightGame game;
     @Nullable
 	//private final WaveLoadoutService loadout;
 
-	public NoNameGeneratorController(NoNameGame game) {
+	public LastLightGeneratorController(LastLightGame game) {
 		this.game = game;
 	}
 
@@ -33,7 +33,7 @@ public class NoNameGeneratorController extends GameProcessBase {
 	public void spawnGenerator() {
 		Location loc = new Location(Bukkit.getWorlds().get(0), 0, 80, 0);
 		Block block = loc.getBlock();
-		block.setType(Material.COMMAND_BLOCK);
+		block.setType(Material.BLAST_FURNACE);
 	}
 
 	@EventHandler
@@ -42,7 +42,7 @@ public class NoNameGeneratorController extends GameProcessBase {
         
         Block block = event.getClickedBlock();
         if (block == null) return;
-        if (block.getType() == Material.COMMAND_BLOCK) {
+        if (block.getType() == Material.BLAST_FURNACE) {
             event.setCancelled(true); 
             openGeneratorGui(event.getPlayer());
         }

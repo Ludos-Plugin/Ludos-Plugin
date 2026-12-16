@@ -1,4 +1,4 @@
-package fr.ludos.games.noname;
+package fr.ludos.games.lastlight;
 
 import java.util.Collection;
 import java.util.Set;
@@ -22,14 +22,14 @@ import fr.ludos.core.game.teamController.GameTeamController;
 import fr.ludos.core.item.SpecialItem;
 import net.kyori.adventure.text.format.NamedTextColor;
 
-public class NoNameTeamController extends GameTeamController {
+public class LastLightTeamController extends GameTeamController {
     private final Set<OfflinePlayer> selectedPlayers;
 
 	private Team playersTeam;
 	private Team spectatorsTeam;
 
 
-	public NoNameTeamController(NoNameGame game, @Nullable Set<OfflinePlayer> selectedPlayers) {
+	public LastLightTeamController(LastLightGame game, @Nullable Set<OfflinePlayer> selectedPlayers) {
 		super(game);
 
 		this.selectedPlayers = selectedPlayers;
