@@ -1,10 +1,14 @@
 package fr.ludos.games.lastlight;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.World.Environment;
 import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
@@ -53,10 +57,37 @@ public class LastLightGame extends Game {
 		return teamController;
 	}
 
-	private final LastLightGeneratorController generatorController;
+	private final List<LastLightGeneratorController> generatorControllers;
 
-	public LastLightGeneratorController generatorController() {
-		return generatorController;
+	public List<LastLightGeneratorController> generatorController() {
+		return generatorControllers;
+	}
+
+	private void spawnGenerators(World world) {
+		List<Location> spawnPool = new ArrayList<>(List.of(
+				new Location(world, 50, -60, 50),
+				new Location(world, -50, -60, 50),
+				new Location(world, 50, -60, -50),
+				new Location(world, -50, -60, -50),
+				new Location(world, 70, -60, 0),
+				new Location(world, -70, -60, 0)));
+		Collections.shuffle(spawnPool);
+
+		for (int i = 0; i < generatorControllers.size(); i++) {
+			generatorControllers.get(i).spawnGenerator(spawnPool.get(i));
+		}
+	}
+
+	@Override
+	protected void onGameSetup() {
+		super.onGameSetup();
+		generatorControllers.forEach(LastLightGeneratorController::start);
+	}
+
+	@Override
+	protected void onGameStop() {
+		generatorControllers.forEach(LastLightGeneratorController::stop);
+		super.onGameStop();
 	}
 
 	protected LastLightGame(Builder builder, Group group) {
@@ -64,7 +95,10 @@ public class LastLightGame extends Game {
 		this.builder = builder;
 
 		// À créer AVANT le worldManager : le lambda .config(...) l'utilise
-		this.generatorController = new LastLightGeneratorController(this);
+		this.generatorControllers = List.of(
+				new LastLightGeneratorController(this),
+				new LastLightGeneratorController(this),
+				new LastLightGeneratorController(this));
 
 		this.worldManager = WorldManager.within(this)
 				.of(builder.createWorldCreator())
@@ -75,7 +109,7 @@ public class LastLightGame extends Game {
 								.then(this::start))
 				.inArea(
 						WorldBorderArea.within(WorldBorderArea.CONFIG.getGameConfig(group, builder), plugin()))
-				.config(world -> generatorController.spawnGenerator(world))
+				.config(this::spawnGenerators)
 				.build();
 
 		this.teamController = new LastLightTeamController(

@@ -1,5 +1,7 @@
 package fr.ludos.games.lastlight;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -7,7 +9,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -22,29 +23,20 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import fr.ludos.core.game.GameProcessBase;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 
 /**
- * Générateur : un skill check à l'entrée, puis une jauge de chargement.
- * Si le joueur quitte le menu, le chargement s'arrête (la progression est
- * conservée) et le skill check est relancé pour le prochain joueur.
+ * Générateur : un mini-jeu tiré au hasard (skill check, labyrinthe ou câbles)
+ * à l'entrée, puis une jauge de chargement. Si le joueur quitte le menu, le
+ * chargement s'arrête (la progression est conservée) et un nouveau mini-jeu
+ * est lancé pour le prochain joueur.
  */
 public class LastLightGeneratorController extends GameProcessBase {
-	private static final int INVENTORY_SIZE = 27;
-	private static final int BAR_OFFSET = 9; // 2e ligne de l'inventaire
-	private static final int BAR_LENGTH = 9;
-	private static final int INFO_SLOT = 4;
-
-	private static final int ZONE_SIZE = 2; // largeur de la zone cible (en slots)
-	private static final int CURSOR_PERIOD_TICKS = 3; // le curseur avance tous les 3 ticks
 	private static final int CHARGE_DURATION_TICKS = 20 * 60; // 60 s de chargement total
 	private static final int REFRESH_PERIOD_TICKS = 5; // rafraîchissement de la jauge
 
@@ -52,7 +44,7 @@ public class LastLightGeneratorController extends GameProcessBase {
 	 * Etat du générateur.
 	 */
 	private enum Phase {
-		IDLE, SKILL_CHECK, CHARGING, DONE
+		IDLE, MINIGAME, CHARGING, DONE
 	}
 
 	private final LastLightGame game;
@@ -67,12 +59,13 @@ public class LastLightGeneratorController extends GameProcessBase {
 	private GeneratorHolder holder;
 	private Inventory inventory;
 	private BukkitTask task;
-
-	// Skill check
-	private int cursor;
-	private int direction;
-	private int zoneStart;
 	private int tickCounter;
+
+	// Mini-jeux
+	private GeneratorMinigame minigame;
+	private GeneratorMinigame.Type currentType;
+	private GeneratorMinigame.Type lastType; // gardé entre deux joueurs pour varier
+	private GeneratorMinigame.Difficulty difficulty = GeneratorMinigame.Difficulty.HARD;
 
 	public LastLightGeneratorController(LastLightGame game) {
 		this.game = game;
@@ -83,14 +76,19 @@ public class LastLightGeneratorController extends GameProcessBase {
 	 *
 	 * @param world le monde de la partie dans lequel poser le générateur
 	 */
-	public void spawnGenerator(World world) {
-		Block block = new Location(world, 0, -60, 0).getBlock();
+	/**
+	 * Pose ce générateur à l'emplacement donné et enregistre son listener.
+	 *
+	 * @param spawn l'emplacement où poser le générateur
+	 */
+	public void spawnGenerator(Location spawn) {
+		Block block = spawn.getBlock();
+		block.setType(Material.AIR); // on vide la zone pour le générateur
 		block.setType(Material.BLAST_FURNACE);
 
 		this.generatorBlock = block;
 		this.phase = Phase.IDLE;
 		this.progress = 0;
-
 		if (listener == null) {
 			listener = new GeneratorListener();
 			Bukkit.getPluginManager().registerEvents(listener, plugin());
@@ -106,6 +104,16 @@ public class LastLightGeneratorController extends GameProcessBase {
 		return phase == Phase.DONE;
 	}
 
+	/**
+	 * Change la difficulté des prochains mini-jeux (prévu pour le sabotage).
+	 * Non appelée pour l'instant : le générateur reste en NORMAL.
+	 *
+	 * @param difficulty la nouvelle difficulté
+	 */
+	public void setDifficulty(GeneratorMinigame.Difficulty difficulty) {
+		this.difficulty = difficulty;
+	}
+
 	// ------------------------------------------------------------------
 	// Ouverture / fermeture
 	// ------------------------------------------------------------------
@@ -114,12 +122,11 @@ public class LastLightGeneratorController extends GameProcessBase {
 		release();
 
 		holder = new GeneratorHolder();
-		inventory = Bukkit.createInventory(holder, INVENTORY_SIZE, Component.text("Générateur"));
+		inventory = Bukkit.createInventory(holder, GeneratorGui.SIZE, Component.text("Générateur"));
 		holder.setInventory(inventory);
 		userId = player.getUniqueId();
 
-		fillBackground();
-		startSkillCheck(); // le skill check est TOUJOURS relancé à l'arrivée d'un joueur
+		startMinigame(nextType()); // un mini-jeu est TOUJOURS relancé à l'arrivée d'un joueur
 
 		player.openInventory(inventory);
 		task = Bukkit.getScheduler().runTaskTimer(plugin(), this::tick, 1L, 1L);
@@ -137,6 +144,7 @@ public class LastLightGeneratorController extends GameProcessBase {
 		userId = null;
 		holder = null;
 		inventory = null;
+		minigame = null;
 	}
 
 	private Player user() {
@@ -156,71 +164,62 @@ public class LastLightGeneratorController extends GameProcessBase {
 			release(); // joueur déconnecté
 			return;
 		}
-		if (phase == Phase.SKILL_CHECK) {
-			tickSkillCheck();
+		if (phase == Phase.MINIGAME && minigame != null) {
+			minigame.tick();
 		} else if (phase == Phase.CHARGING) {
 			tickCharging();
 		}
 	}
 
 	// ------------------------------------------------------------------
-	// Phase 1 : skill check
+	// Phase 1 : mini-jeu
 	// ------------------------------------------------------------------
 
-	private void startSkillCheck() {
-		phase = Phase.SKILL_CHECK;
-		cursor = 0;
-		direction = 1;
-		tickCounter = 0;
-		// zone loin des bords (slots 1 à 6 pour une zone de 2)
-		zoneStart = ThreadLocalRandom.current().nextInt(1, BAR_LENGTH - ZONE_SIZE);
-
-		inventory.setItem(INFO_SLOT, named(Material.CLOCK,
-				Component.text("Clique quand le curseur est dans la zone verte", NamedTextColor.YELLOW)));
-		renderSkillCheck();
+	// Tirage au hasard, sans jamais retomber deux fois de suite sur le même type
+	private GeneratorMinigame.Type nextType() {
+		List<GeneratorMinigame.Type> candidates = new ArrayList<>(List.of(GeneratorMinigame.Type.values()));
+		candidates.remove(lastType);
+		lastType = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+		return lastType;
 	}
 
-	private void tickSkillCheck() {
-		if (++tickCounter % CURSOR_PERIOD_TICKS != 0) {
-			return;
-		}
-		cursor += direction;
-		if (cursor == 0 || cursor == BAR_LENGTH - 1) {
-			direction = -direction; // aller-retour
-		}
-		renderSkillCheck();
+	private void startMinigame(GeneratorMinigame.Type type) {
+		currentType = type;
+		minigame = type.create(difficulty);
+		phase = Phase.MINIGAME;
+
+		GeneratorGui.fillBackground(inventory);
+		minigame.start(inventory);
 	}
 
-	private void renderSkillCheck() {
-		for (int i = 0; i < BAR_LENGTH; i++) {
-			Material material;
-			if (i == cursor) {
-				material = Material.WHITE_STAINED_GLASS_PANE;
-			} else if (i >= zoneStart && i < zoneStart + ZONE_SIZE) {
-				material = Material.LIME_STAINED_GLASS_PANE;
-			} else {
-				material = Material.GRAY_STAINED_GLASS_PANE;
+	private void handleResult(Player player, GeneratorMinigame.Result result) {
+		switch (result) {
+			case SUCCESS -> {
+				player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.5f);
+				startCharging();
 			}
-			inventory.setItem(BAR_OFFSET + i, named(material, Component.text(" ")));
-		}
-	}
-
-	private void onSkillCheckInput(Player player) {
-		boolean success = cursor >= zoneStart && cursor < zoneStart + ZONE_SIZE;
-		if (success) {
-			player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.5f);
-			phase = Phase.CHARGING;
-			tickCounter = 0;
-			renderCharging();
-		} else {
-			player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
-			startSkillCheck(); // raté : nouvelle zone
+			case FAIL -> {
+				player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+				startMinigame(currentType); // raté : même type, nouvelle disposition
+			}
+			default -> {
+				// CONTINUE : rien à faire
+			}
 		}
 	}
 
 	// ------------------------------------------------------------------
 	// Phase 2 : chargement
 	// ------------------------------------------------------------------
+
+	private void startCharging() {
+		minigame = null;
+		phase = Phase.CHARGING;
+		tickCounter = 0;
+
+		GeneratorGui.fillBackground(inventory);
+		renderCharging();
+	}
 
 	private void tickCharging() {
 		progress = Math.min(1.0, progress + 1.0 / CHARGE_DURATION_TICKS);
@@ -229,21 +228,21 @@ public class LastLightGeneratorController extends GameProcessBase {
 			renderCharging();
 		}
 		if (progress >= 1.0) {
-			complete();
+			complete(generatorBlock);
 		}
 	}
 
 	private void renderCharging() {
-		int filled = (int) (progress * BAR_LENGTH);
-		for (int i = 0; i < BAR_LENGTH; i++) {
+		int filled = (int) (progress * GeneratorGui.COLUMNS);
+		for (int i = 0; i < GeneratorGui.COLUMNS; i++) {
 			Material material = i < filled ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE;
-			inventory.setItem(BAR_OFFSET + i, named(material, Component.text(" ")));
+			inventory.setItem(GeneratorGui.slot(GeneratorGui.BAR_ROW, i), GeneratorGui.blank(material));
 		}
-		inventory.setItem(INFO_SLOT, named(Material.REDSTONE_LAMP,
+		inventory.setItem(GeneratorGui.INFO_SLOT, GeneratorGui.named(Material.REDSTONE_LAMP,
 				Component.text("Chargement : " + (int) (progress * 100) + " %", NamedTextColor.GREEN)));
 	}
 
-	private void complete() {
+	private void complete(Block generatorBlock) {
 		phase = Phase.DONE;
 
 		Player user = user();
@@ -253,33 +252,16 @@ public class LastLightGeneratorController extends GameProcessBase {
 		}
 		release();
 
+		if (generatorBlock.getBlockData() instanceof org.bukkit.block.data.type.Furnace furnace) {
+			furnace.setLit(true);
+			generatorBlock.setBlockData(furnace);
+		}
+
 		Component message = Component.text("Le générateur est chargé !", NamedTextColor.GREEN);
 		for (Player player : game.group().getOnlinePlayers()) {
 			player.sendMessage(message);
 		}
 		// TODO : déclencher ici la suite du jeu (porte, vague, objectif...)
-	}
-
-	// ------------------------------------------------------------------
-	// Utilitaires d'affichage
-	// ------------------------------------------------------------------
-
-	private void fillBackground() {
-		ItemStack filler = named(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "));
-		for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
-			boolean inBar = slot >= BAR_OFFSET && slot < BAR_OFFSET + BAR_LENGTH;
-			if (!inBar && slot != INFO_SLOT) {
-				inventory.setItem(slot, filler);
-			}
-		}
-	}
-
-	private ItemStack named(Material material, Component name) {
-		ItemStack item = new ItemStack(material);
-		ItemMeta meta = item.getItemMeta();
-		meta.displayName(name.decoration(TextDecoration.ITALIC, false));
-		item.setItemMeta(meta);
-		return item;
 	}
 
 	// ------------------------------------------------------------------
@@ -325,13 +307,12 @@ public class LastLightGeneratorController extends GameProcessBase {
 
 			event.setCancelled(true); // aucun objet ne peut être déplacé
 
-			if (phase != Phase.SKILL_CHECK)
+			if (phase != Phase.MINIGAME || minigame == null)
 				return;
 			if (!(event.getWhoClicked() instanceof Player player) || !player.getUniqueId().equals(userId))
 				return;
 
-			// n'importe quel clic (ou touche de swap) = "appui" du skill check
-			onSkillCheckInput(player);
+			handleResult(player, minigame.click(player, event.getRawSlot()));
 		}
 
 		@EventHandler
@@ -350,7 +331,7 @@ public class LastLightGeneratorController extends GameProcessBase {
 				player.sendMessage(Component.text(
 						"Chargement interrompu à " + (int) (progress * 100) + " %.", NamedTextColor.RED));
 			}
-			release(); // le prochain joueur devra refaire le skill check
+			release(); // le prochain joueur devra refaire un mini-jeu
 		}
 
 		@EventHandler
