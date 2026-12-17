@@ -69,7 +69,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		int maxDistance = events.getMaxDistance();
 
 		return List.of(
-			Component.text("Throw it to place down a marker").decoration(TextDecoration.ITALIC, false),
+			Component.text("Throw it to place down a anchor").decoration(TextDecoration.ITALIC, false),
 			Component.text("Right click to return to it !").decoration(TextDecoration.ITALIC, false),
 			Component.text("Max distance : " + (maxDistance > 0 ? maxDistance + " blocks" : "unlimited")).decoration(TextDecoration.ITALIC, false),
 			Component.text("Cooldown : " + events.getCooldownSeconds() + " secondes").decoration(TextDecoration.ITALIC, false)
@@ -85,7 +85,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		private static final float WARNING_RATIO = 0.2f;
 
 		/**
-		 * A thrown Marker trident.
+		 * A thrown Anchor trident.
 		 * While it flies, {@code location} and {@code support} are null. Once planted, {@code location} is the spot
 		 * the Assassin comes back to, and {@code support} the block the trident is stuck in.
 		 * @param tridentId The ID of the trident
@@ -144,14 +144,14 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		 * @return The maximum distance, in blocks, from which the Assassin can return to their beacon (0 = unlimited)
 		 */
 		public int getMaxDistance() {
-			return role.config(role.getBuilder().markerMaxDistance);
+			return role.config(role.getBuilder().anchorMaxDistance);
 		}
 
 		/**
 		 * @return The distance, in blocks, under which an enemy is considered near the beacon (0 = disabled)
 		 */
 		public int getDetectionRadius() {
-			return role.config(role.getBuilder().markerDetectionRadius);
+			return role.config(role.getBuilder().anchorDetectionRadius);
 		}
 
 		@Override
@@ -230,7 +230,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 			Component title = distanceMessage(player, beaconLocation);
 			if (enemiesNear > 0) {
 				title = title.append(Component.text(
-					"  ⚠ " + enemiesNear + (enemiesNear > 1 ? " enemies" : " enemy") + " near the marker",
+					"  ⚠ " + enemiesNear + (enemiesNear > 1 ? " enemies" : " enemy") + " near the anchor",
 					NamedTextColor.LIGHT_PURPLE
 				));
 			}
@@ -276,18 +276,18 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 
 		private Component distanceMessage(Player player, Location beaconLocation) {
 			if (!player.getWorld().equals(beaconLocation.getWorld())) {
-				return Component.text("Marker is in another world", NamedTextColor.RED);
+				return Component.text("Anchor is in another world", NamedTextColor.RED);
 			}
 
 			long distance = distanceTo(player, beaconLocation);
 			int maxDistance = getMaxDistance();
 			if (maxDistance <= 0) {
-				return Component.text("Marker : " + distance + " blocks", NamedTextColor.GREEN);
+				return Component.text("Anchor : " + distance + " blocks", NamedTextColor.GREEN);
 			}
 			if (distance > maxDistance) {
-				return Component.text("Marker too far : " + distance + " / " + maxDistance + " blocks", NamedTextColor.RED);
+				return Component.text("Anchor too far : " + distance + " / " + maxDistance + " blocks", NamedTextColor.RED);
 			}
-			return Component.text("Marker : " + distance + " / " + maxDistance + " blocks", NamedTextColor.GREEN);
+			return Component.text("Anchor : " + distance + " / " + maxDistance + " blocks", NamedTextColor.GREEN);
 		}
 
 		private boolean isInRange(Player player, Location beaconLocation) {
@@ -315,7 +315,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		}
 
 		@EventHandler
-		public void onMarkerUse(PlayerInteractEvent event) {
+		public void onAnchorUse(PlayerInteractEvent event) {
 			if (event.getHand() != EquipmentSlot.HAND || !event.getAction().isRightClick()) return;
 
 			Player player = event.getPlayer();
@@ -333,7 +333,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 			if (beacon == null) return;
 
 			if (!beacon.isPlanted()) {
-				player.sendActionBar(Component.text("The marker is still flying"));
+				player.sendActionBar(Component.text("The anchor is still flying"));
 				return;
 			}
 			teleportToBeacon(player, beacon);
@@ -350,7 +350,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 
 			Location destination = beaconLocation.clone().add(0.5, 0, 0.5);
 			if (!destination.getBlock().isPassable() || !destination.clone().add(0, 1, 0).getBlock().isPassable()) {
-				player.sendActionBar(Component.text("Destination of Marker is blocked"));
+				player.sendActionBar(Component.text("Destination of Anchor is blocked"));
 				return;
 			}
 
@@ -362,11 +362,11 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 			removeBeacon(player.getUniqueId());
 			player.setCooldown(MATERIAL, 20 * getCooldownSeconds());
 			player.playSound(player.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1f);
-			player.sendActionBar(Component.text("Teleportation succesful"));
+			player.sendActionBar(Component.text("Teleportation successful"));
 		}
 
 		@EventHandler(ignoreCancelled = true)
-		public void onMarkerThrow(ProjectileLaunchEvent event) {
+		public void onAnchorThrow(ProjectileLaunchEvent event) {
 			if (!(event.getEntity() instanceof Trident trident)) return;
 			if (!(trident.getShooter() instanceof Player player)) return;
 			if (!isPlayerValid(player)) return;
@@ -389,7 +389,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 		}
 
 		@EventHandler(ignoreCancelled = true)
-		public void onMarkerHit(ProjectileHitEvent event) {
+		public void onAnchorHit(ProjectileHitEvent event) {
 			if (!(event.getEntity() instanceof Trident trident)) return;
 
 			Map.Entry<UUID, Beacon> entry = findBeacon(trident);
@@ -409,12 +409,12 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 
 			Player player = Bukkit.getPlayer(entry.getKey());
 			if (player != null) {
-				player.sendActionBar(Component.text("Marker Ready. Right Click to Teleport"));
+				player.sendActionBar(Component.text("Anchor Ready. Right Click to Teleport"));
 			}
 		}
 
 		@EventHandler(ignoreCancelled = true)
-		public void onMarkerPickup(PlayerPickupArrowEvent event) {
+		public void onAnchorPickup(PlayerPickupArrowEvent event) {
 			if (findBeacon(event.getArrow()) != null) {
 				event.setCancelled(true);
 			}
@@ -467,7 +467,7 @@ public class AssassinTeleport extends SpecialItem<AssassinTeleport> {
 			ItemMeta meta = stack.getItemMeta();
 			// Un trident fait 9 dégâts en main : on le ramène aux dégâts à mains nues
 			meta.addAttributeModifier(Attribute.GENERIC_ATTACK_DAMAGE, new AttributeModifier(
-				UUID.randomUUID(), "marker_no_damage", 0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlot.HAND
+				UUID.randomUUID(), "anchor_no_damage", 0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlot.HAND
 			));
 			meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
 			stack.setItemMeta(meta);
