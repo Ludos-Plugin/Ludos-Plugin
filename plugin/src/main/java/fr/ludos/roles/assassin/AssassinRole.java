@@ -35,8 +35,8 @@ import fr.ludos.core.persistence.config.valueEntry.IntegerConfigEntry;
 import fr.ludos.core.role.Role;
 import fr.ludos.roles.assassin.items.AssassinBoots;
 import fr.ludos.roles.assassin.items.AssassinDagger;
-import fr.ludos.roles.assassin.items.trap.AssassinTeleport;
 import fr.ludos.roles.assassin.items.trap.AssassinSnareDevice;
+import fr.ludos.roles.assassin.items.trap.AssassinTeleport;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -291,9 +291,9 @@ public class AssassinRole extends Role {
 		public final IntegerConfigEntry ambushDamage = entry("Invisible hit damage (%)", "ambush_damage", 250, Material.GLASS);
 		public final IntegerConfigEntry daggerDamage = entry("Dagger damage (%)", "dagger_damage", 150, Material.IRON_SWORD);
 		public final IntegerConfigEntry trapLimit = entry("Traps per type (0 = unlimited)", "trap_limit", 3, Material.TRIPWIRE_HOOK);
-		public final IntegerConfigEntry teleportCooldown = entry("Teleport Marker cooldown (seconds)", "teleport_cooldown", 30, Material.TRIDENT);
-		public final IntegerConfigEntry markerMaxDistance = entry("Teleport Marker max distance (blocks, 0 = unlimited)", "marker_max_distance", 50, Material.TRIDENT);
-		public final IntegerConfigEntry markerDetectionRadius = entry("Teleport Marker enemy detection radius (blocks, 0 = off)", "marker_detection_radius", 10, Material.SPYGLASS);
+		public final IntegerConfigEntry teleportCooldown = entry("Teleport Anchor cooldown (seconds)", "teleport_cooldown", 30, Material.TRIDENT);
+		public final IntegerConfigEntry anchorMaxDistance = entry("Teleport Anchor max distance (blocks, 0 = unlimited)", "anchor_max_distance", 50, Material.TRIDENT);
+		public final IntegerConfigEntry anchorDetectionRadius = entry("Teleport Anchor enemy detection radius (blocks, 0 = off)", "anchor_detection_radius", 10, Material.SPYGLASS);
 
 
 		public final ConfigNodeMap configMap = getConfigMap(List.of(
@@ -302,8 +302,8 @@ public class AssassinRole extends Role {
 			daggerDamage,
 			trapLimit,
 			teleportCooldown,
-			markerMaxDistance,
-			markerDetectionRadius
+			anchorMaxDistance,
+			anchorDetectionRadius
 		));
 
 		private static IntegerConfigEntry entry(String name, String key, int defaultValue, Material material) {
