@@ -116,7 +116,7 @@ dependencies {
                 }
                 if (details.requested.group == 'org.xerial') {
                     if (details.requested.name == 'sqlite-jdbc') {
-                        details.useVersion '3.53.+'
+                        details.useVersion '3.54.+'
                     }
                 }
             }
